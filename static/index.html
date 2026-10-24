@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProTune Radio FM Pro - Edición Mejorada</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="logo-icon">📻</div>
+                <div class="brand-text">
+                    <h2>ProTune</h2>
+                    <span>Radio HD & Caster</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="all">
+                    <span class="icon">🌐</span>
+                    <span>Explorar Radios</span>
+                </button>
+                <button class="nav-item" data-tab="custom">
+                    <span class="icon">🎙️</span>
+                    <span>Mis Radios (Caster.fm)</span>
+                    <span class="badge" id="customBadge">0</span>
+                </button>
+                <button class="nav-item" data-tab="loved">
+                    <span class="icon">❤️</span>
+                    <span>Favoritas</span>
+                    <span class="badge" id="lovedBadge">0</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-action">
+                <button class="btn btn-add" id="openAddModalBtn">
+                    <span class="plus">+</span> Agregar Radio Caster.fm
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="caster-tip">
+                    <div class="tip-title">⚡ Caster.fm Ready</div>
+                    <p>Emite tu propia radio online y escúchala aquí con metadatos en vivo.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-bar">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="Buscar emisora por nombre, país o género...">
+                    <button id="clearSearchBtn" class="clear-search hidden">✕</button>
+                </div>
+
+                <div class="top-stats">
+                    <span class="stat-tag"><strong id="totalStationsCount">0</strong> emisoras</span>
+                    <button class="btn btn-primary" id="openAddModalBtnTop">+ Nueva Emisora</button>
+                </div>
+            </header>
+
+            <!-- Stations View -->
+            <section class="content-body">
+                <div class="section-header">
+                    <div>
+                        <h1 id="sectionTitle">Explorar Emisoras</h1>
+                        <p id="sectionSubtitle" class="subtitle">Transmisiones globales en alta calidad con detección de canción en vivo</p>
+                    </div>
+                    <div class="filter-pills" id="genreFilters">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+
+                <!-- Grid -->
+                <div class="stations-grid" id="stationsGrid">
+                    <!-- Cards dynamically injected -->
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state hidden" id="emptyState">
+                    <div class="empty-icon">📻</div>
+                    <h3 id="emptyTitle">No se encontraron emisoras</h3>
+                    <p id="emptyDesc">Prueba con otra búsqueda o agrega tu propia emisora de Caster.fm</p>
+                    <button class="btn btn-add" id="emptyActionBtn">+ Agregar Radio Ahora</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Bottom Player -->
+    <div class="player-bar" id="playerBar">
+        <div class="player-station-info">
+            <img src="/static/img/default_radio.svg" alt="Radio Logo" id="playerLogo" class="player-logo">
+            <div class="station-meta">
+                <div class="station-title-row">
+                    <h4 id="playerName">Selecciona una estación</h4>
+                    <span class="live-pill hidden" id="liveIndicator">
+                        <span class="pulse-dot"></span> EN VIVO
+                    </span>
+                </div>
+                <div class="now-playing-banner" id="nowPlayingContainer">
+                    <span class="note-icon">🎵</span>
+                    <span class="song-title" id="playerSongTitle">Esperando reproducción...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="player-controls">
+            <div class="main-buttons">
+                <button class="ctrl-btn" id="prevBtn" title="Estación anterior">⏮</button>
+                <button class="play-btn" id="playPauseBtn" title="Reproducir / Pausar">
+                    <span id="playIcon">▶</span>
+                </button>
+                <button class="ctrl-btn" id="nextBtn" title="Estación siguiente">⏭</button>
+            </div>
+            
+            <div class="audio-visualizer" id="visualizer">
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            </div>
+        </div>
+
+        <div class="player-extra">
+            <button class="love-btn" id="playerLoveBtn" title="Favorita">🤍</button>
+            <div class="volume-box">
+                <button class="vol-btn" id="muteBtn" title="Silenciar">🔊</button>
+                <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.8">
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Custom Radio Modal -->
+    <div class="modal-overlay hidden" id="addModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title-wrap">
+                    <span class="modal-icon">🎙️</span>
+                    <div>
+                        <h3>Agregar Emisora Personalizada</h3>
+                        <p>Transmite desde Caster.fm, Icecast, Shoutcast o enlace directo MP3/AAC</p>
+                    </div>
+                </div>
+                <button class="modal-close" id="closeModalBtn">✕</button>
+            </div>
+
+            <form id="addStationForm">
+                <div class="form-group">
+                    <label for="stationName">Nombre de la Radio *</label>
+                    <input type="text" id="stationName" placeholder="Ej: Mi Estación Caster.fm" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="stationStream">URL del Stream (Icecast / Shoutcast / Caster.fm) *</label>
+                    <div class="input-with-button">
+                        <input type="url" id="stationStream" placeholder="Ej: http://shoutcast.caster.fm:PORT/stream" required>
+                        <button type="button" class="btn btn-secondary" id="testStreamBtn">⚡ Probar</button>
+                    </div>
+                    <div class="test-feedback hidden" id="testFeedback"></div>
+                    <small class="helper-text">
+                        <strong>💡 En Caster.fm:</strong> En tu panel de control, ve a <em>Server Details</em> y copia el enlace directo del puerto/montura (ej: <code>http://nodeX.caster.fm:XXXX/listen.mp3</code>).
+                    </small>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group col">
+                        <label for="stationGenre">Género / Categoría</label>
+                        <input type="text" id="stationGenre" placeholder="Ej: Rock, Indie, Variada, Podcast">
+                    </div>
+                    <div class="form-group col">
+                        <label for="stationCountry">País o Ciudad</label>
+                        <input type="text" id="stationCountry" placeholder="Ej: Colombia, México, Online">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="stationLogo">URL del Logo (Opcional)</label>
+                    <input type="url" id="stationLogo" placeholder="https://ejemplo.com/logo.png">
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="saveStationBtn">Guardar Emisora</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hidden native audio element -->
+    <audio id="audioPlayer" preload="none"></audio>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
