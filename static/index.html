@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ProTune Radio FM Pro - Edición Mejorada</title>
+    <meta name="theme-color" content="#0f1117">
+    <meta name="description" content="Escucha tus emisoras favoritas con ProTune Radio.">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ProTune Radio">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/static/img/app-icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png">
     <link rel="stylesheet" href="/static/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,7 +30,7 @@
                 </div>
             </div>
 
-            <nav class="nav-menu">
+            <nav class="nav-menu" aria-label="Secciones de emisoras">
                 <button class="nav-item active" data-tab="all">
                     <span class="icon">🌐</span>
                     <span>Explorar Radios</span>
@@ -58,7 +67,7 @@
             <header class="top-bar">
                 <div class="search-box">
                     <span class="search-icon">🔍</span>
-                    <input type="text" id="searchInput" placeholder="Buscar emisora por nombre, país o género...">
+                    <input type="text" id="searchInput" aria-label="Buscar emisora" placeholder="Buscar emisora por nombre, país o género...">
                     <button id="clearSearchBtn" class="clear-search hidden">✕</button>
                 </div>
 
@@ -103,7 +112,7 @@
             <div class="station-meta">
                 <div class="station-title-row">
                     <h4 id="playerName">Selecciona una estación</h4>
-                    <span class="live-pill hidden" id="liveIndicator">
+                    <span class="live-pill hidden" id="liveIndicator" role="status" aria-live="polite">
                         <span class="pulse-dot"></span> EN VIVO
                     </span>
                 </div>
@@ -141,12 +150,12 @@
 
     <!-- Add Custom Radio Modal -->
     <div class="modal-overlay hidden" id="addModal">
-        <div class="modal-content">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
             <div class="modal-header">
                 <div class="modal-title-wrap">
                     <span class="modal-icon">🎙️</span>
                     <div>
-                        <h3>Agregar Emisora Personalizada</h3>
+                        <h3 id="addModalTitle">Agregar Emisora Personalizada</h3>
                         <p>Transmite desde Caster.fm, Icecast, Shoutcast o enlace directo MP3/AAC</p>
                     </div>
                 </div>
@@ -196,8 +205,17 @@
     </div>
 
     <!-- Hidden native audio element -->
-    <audio id="audioPlayer" preload="none"></audio>
+    <audio id="audioPlayer" preload="none" aria-label="Reproductor de radio"></audio>
 
     <script src="/static/app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js').catch(error => {
+                    console.error('No se pudo habilitar el modo PWA:', error);
+                });
+            });
+        }
+    </script>
 </body>
 </html>

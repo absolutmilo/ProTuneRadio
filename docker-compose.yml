@@ -1,0 +1,57 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PROTUNE_DATA_DIR: /data
+      PROTUNE_BIND: 0.0.0.0
+      PROTUNE_DESKTOP: "0"
+      PORT: "5055"
+      PROTUNE_ALLOWED_HOSTS: ${PROTUNE_DOMAIN:?Set PROTUNE_DOMAIN in .env}
+      PROTUNE_ALLOWED_ORIGINS: https://${PROTUNE_DOMAIN:?Set PROTUNE_DOMAIN in .env}
+    expose:
+      - "5055"
+    volumes:
+      - ./data:/data
+      - radio_logos:/app/static/img/logos
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5055/healthz', timeout=2)"
+      interval: 30s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+    networks:
+      - private
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      PROTUNE_DOMAIN: ${PROTUNE_DOMAIN:?Set PROTUNE_DOMAIN in .env}
+      PROTUNE_AUTH_USER: ${PROTUNE_AUTH_USER:?Set PROTUNE_AUTH_USER in .env}
+      PROTUNE_AUTH_PASSWORD_HASH: ${PROTUNE_AUTH_PASSWORD_HASH:?Set PROTUNE_AUTH_PASSWORD_HASH in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - private
+
+volumes:
+  radio_logos:
+  caddy_data:
+  caddy_config:
+
+networks:
+  private:

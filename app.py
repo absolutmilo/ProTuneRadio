@@ -1,5 +1,4 @@
 import os
-import sys
 import threading
 import time
 import subprocess
@@ -7,7 +6,8 @@ import webbrowser
 from database import init_db
 from server import run_server
 
-PORT = 5055
+PORT = int(os.environ.get("PORT", "5055"))
+BIND_ADDRESS = os.environ.get("PROTUNE_BIND", "127.0.0.1")
 APP_URL = f"http://127.0.0.1:{PORT}"
 
 def launch_native_window():
@@ -47,10 +47,10 @@ def main():
 
     # 2. Start Web Server
     print(f"[2/2] Iniciando servidor en {APP_URL}...")
-    server = run_server(port=PORT)
+    server = run_server(host=BIND_ADDRESS, port=PORT)
 
-    # 3. Launch UI Window in separate thread
-    threading.Thread(target=launch_native_window, daemon=True).start()
+    if os.environ.get("PROTUNE_DESKTOP", "1") == "1":
+        threading.Thread(target=launch_native_window, daemon=True).start()
 
     # 4. Serve requests
     try:

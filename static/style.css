@@ -299,6 +299,16 @@ body {
     transition: all 0.2s;
 }
 
+.pill:focus-visible,
+.station-card-play:focus-visible,
+.card-favorite-btn:focus-visible,
+.card-delete-btn:focus-visible,
+button:focus-visible,
+input:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 3px;
+}
+
 .pill:hover, .pill.active {
     background-color: var(--primary);
     color: white;
@@ -320,11 +330,11 @@ body {
     display: flex;
     flex-direction: column;
     position: relative;
-    cursor: pointer;
     transition: all 0.25s ease;
 }
 
-.station-card:hover {
+.station-card:hover,
+.station-card:focus-within {
     transform: translateY(-4px);
     background-color: var(--bg-card-hover);
     border-color: rgba(59, 130, 246, 0.4);
@@ -334,6 +344,18 @@ body {
 .station-card.active-playing {
     border-color: var(--accent);
     box-shadow: 0 0 16px var(--accent-glow);
+}
+
+.station-card-play {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 .card-image-wrap {
@@ -353,7 +375,8 @@ body {
     transition: transform 0.3s ease;
 }
 
-.station-card:hover .card-image-wrap img {
+.station-card:hover .card-image-wrap img,
+.station-card-play:focus-visible .card-image-wrap img {
     transform: scale(1.05);
 }
 
@@ -368,7 +391,8 @@ body {
     transition: opacity 0.2s;
 }
 
-.station-card:hover .card-play-overlay {
+.station-card:hover .card-play-overlay,
+.station-card-play:focus-visible .card-play-overlay {
     opacity: 1;
 }
 
@@ -400,8 +424,8 @@ body {
 
 .card-favorite-btn {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 24px;
+    right: 24px;
     background: rgba(0, 0, 0, 0.5);
     border: none;
     color: white;
@@ -421,8 +445,8 @@ body {
 
 .card-delete-btn {
     position: absolute;
-    bottom: 8px;
-    right: 8px;
+    top: 60px;
+    right: 24px;
     background: rgba(239, 68, 68, 0.8);
     border: none;
     color: white;
@@ -438,7 +462,8 @@ body {
     transition: opacity 0.2s;
 }
 
-.station-card:hover .card-delete-btn {
+.station-card:hover .card-delete-btn,
+.station-card:focus-within .card-delete-btn {
     opacity: 1;
 }
 
@@ -842,4 +867,185 @@ body {
 .empty-icon {
     font-size: 48px;
     margin-bottom: 8px;
+}
+
+@media (max-width: 900px) {
+    body {
+        overflow: auto;
+        min-height: 100vh;
+        height: auto;
+    }
+
+    .app-container {
+        min-height: calc(100vh - 90px);
+        height: auto;
+    }
+
+    .sidebar {
+        width: 220px;
+        padding: 20px 14px;
+    }
+
+    .top-bar {
+        padding: 0 20px;
+        gap: 12px;
+    }
+
+    .search-box {
+        width: min(380px, 50vw);
+    }
+
+    .content-body {
+        padding: 24px 20px;
+    }
+
+    .player-station-info {
+        width: min(320px, 34vw);
+    }
+}
+
+@media (max-width: 640px) {
+    .app-container {
+        flex-direction: column;
+        min-height: calc(100vh - 142px);
+    }
+
+    .sidebar {
+        width: 100%;
+        padding: 12px;
+        gap: 12px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .brand,
+    .sidebar-footer,
+    .sidebar-action {
+        display: none;
+    }
+
+    .nav-menu {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .nav-item {
+        flex: 1;
+        min-width: 0;
+        justify-content: center;
+        flex-direction: column;
+        padding: 8px 4px;
+        font-size: 11px;
+        line-height: 1.2;
+        gap: 4px;
+        text-align: center;
+    }
+
+    .nav-item .badge {
+        margin-left: 0;
+    }
+
+    .top-bar {
+        height: auto;
+        min-height: 64px;
+        padding: 12px;
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .search-box {
+        width: 100%;
+    }
+
+    .top-stats {
+        justify-content: space-between;
+    }
+
+    .section-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .section-header h1 {
+        font-size: 22px;
+    }
+
+    .stations-grid {
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 12px;
+    }
+
+    .station-card {
+        padding: 10px;
+    }
+
+    .card-favorite-btn {
+        top: 18px;
+        right: 18px;
+    }
+
+    .card-delete-btn {
+        top: 54px;
+        right: 18px;
+    }
+
+    .player-bar {
+        position: sticky;
+        bottom: 0;
+        height: auto;
+        min-height: 78px;
+        padding: 10px 12px;
+        gap: 8px;
+        justify-content: space-between;
+    }
+
+    .player-station-info {
+        width: auto;
+        min-width: 0;
+        flex: 1;
+        gap: 8px;
+    }
+
+    .player-logo {
+        width: 42px;
+        height: 42px;
+    }
+
+    .station-title-row h4 {
+        font-size: 12px;
+    }
+
+    .player-controls {
+        flex: 0 0 auto;
+    }
+
+    .player-extra {
+        width: auto;
+        gap: 4px;
+        flex: 0 0 auto;
+    }
+
+    .volume-box,
+    .audio-visualizer,
+    #prevBtn,
+    #nextBtn {
+        display: none;
+    }
+
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

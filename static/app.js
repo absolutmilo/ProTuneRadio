@@ -7,6 +7,7 @@ let currentTab = 'all'; // 'all', 'custom', 'loved'
 let nowPlayingInterval = null;
 let isMuted = false;
 let previousVolume = 0.8;
+let modalReturnFocus = null;
 
 // Elements
 const audioPlayer = document.getElementById('audioPlayer');
@@ -98,15 +99,9 @@ function setupEventListeners() {
     });
 
     audioPlayer.addEventListener('error', (e) => {
-        console.warn('Audio playback error, trying proxy stream...', e);
-        if (currentStation && !audioPlayer.src.includes('/api/proxy-stream')) {
-            // Fallback to proxy endpoint for CORS/HTTP bypass
-            audioPlayer.src = `/api/proxy-stream?url=${encodeURIComponent(currentStation.stream_url)}`;
-            audioPlayer.play().catch(err => {
-                playerSongTitle.textContent = '⚠️ Error conectando al stream';
-                liveIndicator.classList.add('hidden');
-            });
-        }
+        console.warn('Audio playback error', e);
+        playerSongTitle.textContent = '⚠️ Error conectando al stream';
+        liveIndicator.classList.add('hidden');
     });
 
     // Volume
@@ -144,6 +139,7 @@ function setupEventListeners() {
 
     testStreamBtn.addEventListener('click', testStreamUrl);
     addStationForm.addEventListener('submit', handleAddStation);
+    addModal.addEventListener('keydown', handleModalKeydown);
 }
 
 // Data fetching
@@ -152,11 +148,19 @@ async function loadStations() {
         const res = await fetch('/api/stations');
         const data = await res.json();
         allStations = data.stations || [];
+        document.getElementById('emptyTitle').textContent = 'No se encontraron emisoras';
+        document.getElementById('emptyDesc').textContent = 'Prueba con otra búsqueda o agrega tu propia emisora de Caster.fm';
+        emptyActionBtn.classList.remove('hidden');
         updateCounts();
         renderGenreFilters();
         renderStations();
     } catch (err) {
         console.error('Error loading stations:', err);
+        document.getElementById('emptyTitle').textContent = 'No se pudo conectar con ProTune Radio';
+        document.getElementById('emptyDesc').textContent = 'Revisa tu conexión a Internet e inténtalo de nuevo. El catálogo necesita que el servidor esté disponible.';
+        emptyActionBtn.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        stationsGrid.classList.add('hidden');
     }
 }
 
@@ -189,56 +193,72 @@ function renderGenreFilters() {
         if (s.genre) genres.add(s.genre.split('/')[0].trim());
     });
     
-    genreFilters.innerHTML = '<span class="pill active" data-genre="all">Todos</span>';
+    genreFilters.replaceChildren();
+    const allGenresButton = document.createElement('button');
+    allGenresButton.type = 'button';
+    allGenresButton.className = 'pill active';
+    allGenresButton.dataset.genre = 'all';
+    allGenresButton.textContent = 'Todos';
+    allGenresButton.addEventListener('click', selectGenreFilter);
+    genreFilters.appendChild(allGenresButton);
+
     Array.from(genres).slice(0, 7).forEach(g => {
-        const pill = document.createElement('span');
+        const pill = document.createElement('button');
+        pill.type = 'button';
         pill.className = 'pill';
         pill.dataset.genre = g;
         pill.textContent = g;
-        pill.addEventListener('click', (e) => {
-            document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-            e.target.classList.add('active');
-            renderStations();
-        });
+        pill.addEventListener('click', selectGenreFilter);
         genreFilters.appendChild(pill);
     });
+}
 
-    genreFilters.querySelector('[data-genre="all"]').addEventListener('click', (e) => {
-        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-        e.target.classList.add('active');
-        renderStations();
-    });
+function selectGenreFilter(e) {
+    document.querySelectorAll('.pill').forEach(pill => pill.classList.remove('active'));
+    e.currentTarget.classList.add('active');
+    renderStations();
 }
 
 function getFilteredStations() {
     const query = searchInput.value.toLowerCase().trim();
     const activeGenre = document.querySelector('.pill.active')?.dataset.genre || 'all';
 
-    return allStations.filter(s => {
-        // Tab filter
-        if (currentTab === 'custom' && !s.is_custom) return false;
-        if (currentTab === 'loved' && !s.is_loved) return false;
-
-        // Genre filter
-        if (activeGenre !== 'all' && !s.genre?.toLowerCase().includes(activeGenre.toLowerCase())) {
+    return allStations.filter(station => {
+        if (currentTab === 'custom' && !station.is_custom) return false;
+        if (currentTab === 'loved' && !station.is_loved) return false;
+        if (
+            activeGenre !== 'all'
+            && !station.genre?.toLowerCase().includes(activeGenre.toLowerCase())
+        ) {
             return false;
         }
-
-        // Search query
         if (query) {
-            const matchName = s.name.toLowerCase().includes(query);
-            const matchCountry = s.country?.toLowerCase().includes(query);
-            const matchGenre = s.genre?.toLowerCase().includes(query);
-            if (!matchName && !matchCountry && !matchGenre) return false;
+            const matchesName = station.name.toLowerCase().includes(query);
+            const matchesCountry = station.country?.toLowerCase().includes(query);
+            const matchesGenre = station.genre?.toLowerCase().includes(query);
+            if (!matchesName && !matchesCountry && !matchesGenre) return false;
         }
-
         return true;
     });
 }
 
+function safeImageUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return '/static/img/default_radio.svg';
+    if (value.startsWith('/static/')) return value;
+    try {
+        const url = new URL(value, window.location.origin);
+        if (['http:', 'https:'].includes(url.protocol) && url.hostname && !url.username && !url.password) {
+            return url.href;
+        }
+    } catch (err) {
+        console.warn('Ignoring invalid station image URL', err);
+    }
+    return '/static/img/default_radio.svg';
+}
+
 function renderStations() {
     const list = getFilteredStations();
-    stationsGrid.innerHTML = '';
+    stationsGrid.replaceChildren();
 
     if (list.length === 0) {
         emptyState.classList.remove('hidden');
@@ -250,62 +270,80 @@ function renderStations() {
     stationsGrid.classList.remove('hidden');
 
     list.forEach(station => {
-        const card = document.createElement('div');
         const isCurrent = currentStation && currentStation.id === station.id;
+        const card = document.createElement('article');
         card.className = `station-card ${isCurrent ? 'active-playing' : ''}`;
-        
-        const fallbackLogo = station.is_custom ? '🎙️' : '📻';
-        const imgHtml = station.image_url 
-            ? `<img src="${station.image_url}" alt="${station.name}" onerror="this.onerror=null; this.src='/static/img/default_radio.svg';">`
-            : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:40px;">${fallbackLogo}</div>`;
 
-        card.innerHTML = `
-            <div class="card-image-wrap">
-                ${imgHtml}
-                <div class="card-play-overlay">
-                    <div class="overlay-play-icon">${isCurrent && !audioPlayer.paused ? '⏸' : '▶'}</div>
-                </div>
-                ${station.is_custom ? '<span class="custom-tag">Caster.fm</span>' : ''}
-                <button class="card-favorite-btn" data-id="${station.id}" title="Favorito">
-                    ${station.is_loved ? '❤️' : '🤍'}
-                </button>
-                ${station.is_custom ? `<button class="card-delete-btn" data-id="${station.id}" title="Eliminar">🗑️</button>` : ''}
-            </div>
-            <div class="card-meta">
-                <h4>${station.name}</h4>
-                <div class="card-sub">
-                    <span>${station.genre || 'General'}</span>
-                    <span>${station.country ? station.country.toUpperCase() : '🌐'}</span>
-                </div>
-            </div>
-        `;
+        const playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.className = 'station-card-play';
+        playButton.setAttribute('aria-label', `Reproducir ${station.name}`);
+        playButton.addEventListener('click', () => playStation(station));
 
-        // Card play click
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('.card-favorite-btn') || e.target.closest('.card-delete-btn')) {
-                return;
-            }
-            playStation(station);
-        });
+        const imageWrap = document.createElement('div');
+        imageWrap.className = 'card-image-wrap';
+        const image = document.createElement('img');
+        image.src = safeImageUrl(station.image_url);
+        image.alt = `Logo de ${station.name}`;
+        image.addEventListener('error', () => {
+            image.src = '/static/img/default_radio.svg';
+        }, { once: true });
+        imageWrap.appendChild(image);
 
-        // Favorite click
-        const favBtn = card.querySelector('.card-favorite-btn');
-        favBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            await toggleFavorite(station.id);
-        });
+        const overlay = document.createElement('div');
+        overlay.className = 'card-play-overlay';
+        const overlayIcon = document.createElement('span');
+        overlayIcon.className = 'overlay-play-icon';
+        overlayIcon.textContent = isCurrent && !audioPlayer.paused ? '⏸' : '▶';
+        overlay.appendChild(overlayIcon);
+        imageWrap.appendChild(overlay);
 
-        // Delete click
-        const delBtn = card.querySelector('.card-delete-btn');
-        if (delBtn) {
-            delBtn.addEventListener('click', async (e) => {
-                e.stopPropagation();
+        if (station.is_custom) {
+            const tag = document.createElement('span');
+            tag.className = 'custom-tag';
+            tag.textContent = 'Caster.fm';
+            imageWrap.appendChild(tag);
+        }
+        playButton.appendChild(imageWrap);
+
+        const meta = document.createElement('div');
+        meta.className = 'card-meta';
+        const name = document.createElement('h4');
+        name.textContent = station.name;
+        const sub = document.createElement('div');
+        sub.className = 'card-sub';
+        const genre = document.createElement('span');
+        genre.textContent = station.genre || 'General';
+        const country = document.createElement('span');
+        country.textContent = station.country ? station.country.toUpperCase() : '🌐';
+        sub.append(genre, country);
+        meta.append(name, sub);
+        playButton.appendChild(meta);
+        card.appendChild(playButton);
+
+        const favoriteButton = document.createElement('button');
+        favoriteButton.type = 'button';
+        favoriteButton.className = 'card-favorite-btn';
+        favoriteButton.title = station.is_loved ? 'Quitar de favoritos' : 'Agregar a favoritos';
+        favoriteButton.setAttribute('aria-label', favoriteButton.title);
+        favoriteButton.textContent = station.is_loved ? '❤️' : '🤍';
+        favoriteButton.addEventListener('click', () => toggleFavorite(station.id));
+        card.appendChild(favoriteButton);
+
+        if (station.is_custom) {
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'card-delete-btn';
+            deleteButton.title = `Eliminar ${station.name}`;
+            deleteButton.setAttribute('aria-label', deleteButton.title);
+            deleteButton.textContent = '🗑️';
+            deleteButton.addEventListener('click', () => {
                 if (confirm(`¿Eliminar la emisora "${station.name}"?`)) {
-                    await deleteStation(station.id);
+                    deleteStation(station.id);
                 }
             });
+            card.appendChild(deleteButton);
         }
-
         stationsGrid.appendChild(card);
     });
 }
@@ -322,7 +360,7 @@ function playStation(station) {
 
     // Update bottom player
     playerName.textContent = station.name;
-    playerLogo.src = station.image_url || '/static/img/default_radio.svg';
+    playerLogo.src = safeImageUrl(station.image_url);
     playerLoveBtn.textContent = station.is_loved ? '❤️' : '🤍';
     playerSongTitle.textContent = 'Conectando con la transmisión...';
     liveIndicator.classList.remove('hidden');
@@ -330,19 +368,10 @@ function playStation(station) {
     // Increment play count
     fetch(`/api/stations/${station.id}/listen`, { method: 'POST' });
 
-    // Set audio source (try direct, if custom HTTP try proxy right away to prevent mixed content)
-    if (station.stream_url.startsWith('http://') && window.location.protocol === 'https:') {
-        audioPlayer.src = `/api/proxy-stream?url=${encodeURIComponent(station.stream_url)}`;
-    } else {
-        audioPlayer.src = station.stream_url;
-    }
-
+    audioPlayer.src = `/api/proxy-stream?url=${encodeURIComponent(station.stream_url)}`;
     audioPlayer.play().catch(err => {
-        console.log('Direct play failed, switching to audio proxy...', err);
-        audioPlayer.src = `/api/proxy-stream?url=${encodeURIComponent(station.stream_url)}`;
-        audioPlayer.play().catch(e => {
-            playerSongTitle.textContent = '⚠️ Error conectando al stream';
-        });
+        console.warn('Unable to start station playback', err);
+        playerSongTitle.textContent = '⚠️ Error conectando al stream';
     });
 
     // Start metadata polling for live song
@@ -456,14 +485,42 @@ async function deleteStation(stationId) {
 
 // Modal and Custom Station
 function openModal() {
+    modalReturnFocus = document.activeElement;
     addStationForm.reset();
     testFeedback.classList.add('hidden');
     testFeedback.textContent = '';
     addModal.classList.remove('hidden');
+    document.getElementById('stationName').focus();
 }
 
 function closeModal() {
     addModal.classList.add('hidden');
+    if (modalReturnFocus instanceof HTMLElement) {
+        modalReturnFocus.focus();
+    }
+}
+
+function handleModalKeydown(event) {
+    if (event.key === 'Escape') {
+        closeModal();
+        return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const focusable = Array.from(addModal.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+    )).filter(element => !element.classList.contains('hidden'));
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
 }
 
 async function testStreamUrl() {
