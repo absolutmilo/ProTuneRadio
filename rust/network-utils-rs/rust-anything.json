@@ -1,0 +1,50 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "network_utils.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "network-utils-rs",
+  "exports": [
+    {
+      "name": "validate_http_url",
+      "file": "network_utils.py",
+      "line": 7,
+      "params": [
+        {
+          "name": "url",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "PublicUrlRedirectHandler",
+      "file": "network_utils.py",
+      "line": 49,
+      "reason": "class: inherits from urllib.request.HTTPRedirectHandler"
+    },
+    {
+      "name": "build_public_url_opener",
+      "file": "network_utils.py",
+      "line": 55,
+      "reason": "takes `*args`"
+    },
+    {
+      "name": "open_public_url",
+      "file": "network_utils.py",
+      "line": 59,
+      "reason": "uses Python Request/opener objects and performs network IO"
+    }
+  ],
+  "messages": true
+}

@@ -13,12 +13,9 @@ class CasterResolverTests(unittest.TestCase):
         self.assertFalse(is_casterfm_page("https://caster.fm.attacker.example"))
         self.assertFalse(is_casterfm_page("https://example.com/?next=caster.fm"))
 
-    @patch("network_utils.socket.getaddrinfo")
+    @patch("caster_resolver.validate_http_url", side_effect=lambda url: url)
     @patch("caster_resolver.open_public_url")
-    def test_resolves_valid_casterfm_account(self, open_url, getaddrinfo):
-        getaddrinfo.return_value = [
-            (2, 1, 6, "", ("93.184.216.34", 443))
-        ]
+    def test_resolves_valid_casterfm_account(self, open_url, validate_url):
         account = {
             "streaming_server": {"domain": "stream.example.net"},
             "streaming_server_port": 8080,
@@ -43,6 +40,8 @@ class CasterResolverTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["name"], "Test Radio")
         self.assertEqual(result["stream_base"], "http://stream.example.net:8080/live")
+        validate_url.assert_any_call("https://station.ismyradio.com")
+        validate_url.assert_any_call("http://stream.example.net:8080/live")
 
     def test_rejects_non_caster_pages_without_network_access(self):
         with patch("caster_resolver.open_public_url") as open_url:

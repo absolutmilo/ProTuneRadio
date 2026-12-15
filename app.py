@@ -38,7 +38,7 @@ def launch_native_window():
 
 def main():
     print("=" * 60)
-    print(" 📻 ProTune Radio HD Pro - Edición Mejorada con Caster.fm")
+    print(" 📻 ProTune Radio HD Pro")
     print("=" * 60)
     
     # 1. Initialize DB

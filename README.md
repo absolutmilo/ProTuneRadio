@@ -36,6 +36,23 @@ cd C:\Users\PERSONAL\Documents\DEV\ProTuneRadio
 python app.py
 ```
 
+### Usar el validador Rust
+
+El validador de URLs (`validate_http_url`) está conectado a la extensión Rust; el servidor,
+la base de datos y las solicitudes de red siguen en Python. En PowerShell, exige que la
+extensión Rust se cargue correctamente antes de iniciar la aplicación:
+
+```powershell
+cd C:\Users\PERSONAL\Documents\DEV\ProTuneRadio
+$env:RUST_ANYTHING_MODE = "new"
+$env:PYTHONUTF8 = "1"
+python app.py
+```
+
+`RUST_ANYTHING_MODE = "new"` hace que el inicio falle si la extensión Rust no puede cargarse,
+en vez de volver silenciosamente a Python. Para ejecutar temporalmente el validador original:
+`$env:RUST_ANYTHING_MODE = "old"`.
+
 ## Desarrollo y pruebas
 
 La aplicación usa módulos de la biblioteca estándar de Python; no requiere instalar dependencias externas.

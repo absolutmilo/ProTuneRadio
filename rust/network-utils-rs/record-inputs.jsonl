@@ -1,0 +1,13 @@
+{"fn":"validate_http_url","args":["https://93.184.216.34:0/stream"]}
+{"fn":"validate_http_url","args":["http://192.0.0.8/"]}
+{"fn":"validate_http_url","args":["http://127.0.0.1:5055/"]}
+{"fn":"validate_http_url","args":["http://10.0.0.5/"]}
+{"fn":"validate_http_url","args":["http://localhost/"]}
+{"fn":"validate_http_url","args":["http://[::1]/"]}
+{"fn":"validate_http_url","args":["http://[2001:4860:4860::8888]/"]}
+{"fn":"validate_http_url","args":["http://user:password@93.184.216.34/stream"]}
+{"fn":"validate_http_url","args":["ftp://93.184.216.34/"]}
+{"fn":"validate_http_url","args":["file:///etc/passwd"]}
+{"fn":"validate_http_url","args":["http://93.184.216.34/a b"]}
+{"fn":"validate_http_url","args":[""]}
+{"fn":"validate_http_url","args":[null]}

@@ -61,3 +61,25 @@ def open_public_url(request, timeout, opener=None):
     if opener is None:
         opener = build_public_url_opener()
     return opener.open(request, timeout=timeout)
+# >>> rust-anything: network-utils-rs is on. `rust-anything disable ./rust/network-utils-rs` removes this block.
+def _rust_anything_network_utils_rs():
+    import importlib, os, sys
+    mode = os.environ.get("RUST_ANYTHING_MODE")
+    if mode == "old" or os.environ.get("RUST_ANYTHING_UNIT_NETWORK_UTILS") == "original":
+        return
+    at = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "./rust/network-utils-rs/python"))
+    sys.path.insert(0, at)
+    try:
+        native = importlib.import_module("network_utils_rs")
+    except ImportError:
+        if mode == "new":
+            raise
+        return
+    finally:
+        sys.path.remove(at)
+    globals().update({name: getattr(native, name) for name in ["validate_http_url"]})
+
+
+_rust_anything_network_utils_rs()
+del _rust_anything_network_utils_rs
+# <<< rust-anything: network-utils-rs
